@@ -12,6 +12,8 @@ struct ContentView: View {
     @State private var cropMode = false
     @State private var showPhotosLibrary = false
     @State private var showWallpaperSheet = false
+    @AppStorage("BreezePic.showThumbnails") private var showThumbnails = false
+    @State private var cropAspect = CropAspectRatio.free
     @State private var cropSelection = CGRect(
         x: 0.1,
         y: 0.1,
@@ -22,115 +24,98 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                viewer
+                VStack(spacing: 0) {
+                    viewer
+                    if showThumbnails, !library.imageURLs.isEmpty {
+                        ThumbnailStrip(library: library)
+                            .disabled(cropMode)
+                    }
+                }
 
                 if showInspector {
-                    Divider()
+                    Rectangle()
+                        .fill(BreezePicAppearance.border)
+                        .frame(width: 1)
                     EditInspector(editor: editor, beginCrop: beginCrop)
+                        .disabled(cropMode)
                 }
             }
             statusBar
         }
         .toolbar {
-            ToolbarItemGroup(placement: .navigation) {
-                Button {
-                    library.chooseImage()
-                } label: {
-                    Label("打开图片", systemImage: "photo")
-                }
+            ToolbarItem(placement: .navigation) {
+                HStack(spacing: 8) {
+                    HStack(spacing: 2) {
+                        Menu {
+                            Button("打开图片…") { library.chooseImage() }
+                            Button("打开文件夹…") { library.chooseFolder() }
+                        } label: {
+                            Image(systemName: "folder")
+                                .font(.system(size: 13))
+                                .frame(width: 28, height: 28)
+                        }
+                        .menuStyle(.borderlessButton)
+                        .menuIndicator(.hidden)
+                        .fixedSize()
+                        .accessibilityLabel("打开图片或文件夹")
+                        .help("打开图片或文件夹")
 
-                Button {
-                    library.chooseFolder()
-                } label: {
-                    Label("打开文件夹", systemImage: "folder")
-                }
-
-                Button {
-                    showPhotosLibrary = true
-                } label: {
-                    Label("系统照片", systemImage: "photo.stack")
+                        CompactIconButton(title: "系统照片", systemImage: "photo.stack") {
+                            showPhotosLibrary = true
+                        }
+                    }
+                    .disabled(cropMode)
+                    Divider().frame(height: 16)
+                    HStack(spacing: 2) {
+                        CompactIconButton(title: "上一张（←）", systemImage: "chevron.left") {
+                            library.showPrevious()
+                        }
+                        .disabled(!library.canShowPrevious || cropMode)
+                        Text(library.positionText)
+                            .font(.system(size: 11))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .frame(minWidth: 46)
+                        CompactIconButton(title: "下一张（→）", systemImage: "chevron.right") {
+                            library.showNext()
+                        }
+                        .disabled(!library.canShowNext || cropMode)
+                    }
                 }
             }
-
-            ToolbarItemGroup(placement: .principal) {
-                Button {
-                    library.showPrevious()
-                } label: {
-                    Image(systemName: "chevron.left")
-                }
-                .help("上一张（←）")
-                .disabled(!library.canShowPrevious || cropMode)
-
-                Text(library.positionText)
-                    .font(.system(.body, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .frame(minWidth: 72)
-
-                Button {
-                    library.showNext()
-                } label: {
-                    Image(systemName: "chevron.right")
-                }
-                .help("下一张（→）")
-                .disabled(!library.canShowNext || cropMode)
-            }
-
-            ToolbarItemGroup(placement: .primaryAction) {
-                Button {
-                    fitToWindow = true
-                } label: {
-                    Image(systemName: "arrow.down.right.and.arrow.up.left")
-                }
-                .accessibilityLabel("适应窗口")
-                .help("适应窗口")
-                .disabled(editor.previewImage == nil || cropMode)
-
-                Button {
-                    fitToWindow = false
-                    zoom = 1
-                } label: {
-                    Text("1:1")
-                        .font(.system(.body, design: .rounded, weight: .medium))
-                }
-                .help("实际大小")
-                .disabled(editor.previewImage == nil || cropMode)
-
-                Button {
-                    fitToWindow = false
-                    zoom = max(zoom / 1.25, 0.1)
-                } label: {
-                    Image(systemName: "minus.magnifyingglass")
-                }
-                .help("缩小")
-                .disabled(editor.previewImage == nil || cropMode)
-
-                Button {
-                    fitToWindow = false
-                    zoom = min(zoom * 1.25, 8)
-                } label: {
-                    Image(systemName: "plus.magnifyingglass")
-                }
-                .help("放大")
-                .disabled(editor.previewImage == nil || cropMode)
-
-                Button {
+            ToolbarItem(placement: .primaryAction) {
+                CompactIconButton(
+                    title: showInspector ? "隐藏编辑面板" : "显示编辑面板",
+                    systemImage: "slider.horizontal.3",
+                    isSelected: showInspector
+                ) {
                     showInspector.toggle()
-                } label: {
-                    Image(systemName: "sidebar.right")
                 }
-                .accessibilityLabel(showInspector ? "隐藏编辑面板" : "显示编辑面板")
-                .help(showInspector ? "隐藏编辑面板" : "显示编辑面板")
-
-                Button {
+            }
+            ToolbarItem(placement: .primaryAction) {
+                CompactIconButton(title: "设置桌面背景", systemImage: "desktopcomputer") {
                     showWallpaperSheet = true
-                } label: {
-                    Image(systemName: "desktopcomputer")
                 }
-                .accessibilityLabel("设置桌面背景")
-                .help("设置桌面背景")
                 .disabled(!editor.canExport || cropMode)
             }
+            ToolbarItem(placement: .primaryAction) {
+                Button("导出") { editor.chooseExportDestination() }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    .help("另存为…（⌘⇧S）")
+                    .disabled(!editor.canExport || cropMode)
+            }
         }
+        .toolbarBackground(BreezePicAppearance.chrome, for: .windowToolbar)
+        .toolbarBackground(.visible, for: .windowToolbar)
+        .background(BreezePicAppearance.canvas)
+        .background {
+            WindowCloseGuard(confirmClose: editor.confirmDiscardChanges)
+                .frame(width: 0, height: 0)
+        }
+        .font(.system(size: 12))
+        .focusedSceneValue(\.breezePicCropMode, cropMode)
+        .controlSize(.small)
         .navigationTitle(windowTitle)
         .task {
             library.restoreLastFolderIfNeeded()
@@ -191,11 +176,13 @@ struct ContentView: View {
                 ImageCanvas(
                     image: image,
                     pixelSize: editor.outputPixelSize,
-                    fitToWindow: fitToWindow,
-                    zoom: zoom,
+                    fitToWindow: $fitToWindow,
+                    zoom: $zoom,
                     cropMode: cropMode,
-                    cropSelection: $cropSelection
+                    cropSelection: $cropSelection,
+                    cropAspectRatio: cropAspect.normalizedRatio(imageSize: editor.outputPixelSize)
                 )
+                .help("捏合缩放 · 双击切换实际大小 · 空格拖动画面 · ⌘滚轮缩放")
 
                 if cropMode {
                     cropControls
@@ -232,6 +219,21 @@ struct ContentView: View {
 
     private var cropControls: some View {
         HStack(spacing: 10) {
+            Picker("裁剪比例", selection: $cropAspect) {
+                ForEach(CropAspectRatio.allCases) { aspect in
+                    Text(aspect.rawValue).tag(aspect)
+                }
+            }
+            .labelsHidden()
+            .frame(width: 90)
+            .help("裁剪比例")
+            .onChange(of: cropAspect) {
+                cropSelection = CropGeometry.fitted(
+                    CGRect(x: 0.1, y: 0.1, width: 0.8, height: 0.8),
+                    aspect: cropAspect.normalizedRatio(imageSize: editor.outputPixelSize)
+                )
+            }
+
             Button("取消") {
                 cropMode = false
             }
@@ -252,7 +254,14 @@ struct ContentView: View {
     }
 
     private var statusBar: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 8) {
+            CompactIconButton(
+                title: showThumbnails ? "隐藏缩略图（⌘⇧T）" : "显示缩略图（⌘⇧T）",
+                systemImage: "rectangle.split.3x1",
+                isSelected: showThumbnails,
+                size: 22
+            ) { showThumbnails.toggle() }
+
             if let sourceDescription = library.sourceDescription {
                 Label(sourceDescription, systemImage: "photo.stack")
                     .lineLimit(1)
@@ -294,19 +303,51 @@ struct ContentView: View {
                 ))
             }
 
-            if library.currentURL != nil {
-                Text(cropMode ? "裁剪模式" : (fitToWindow ? "适应窗口" : "\(Int(zoom * 100))%"))
-                    .monospacedDigit()
+            if cropMode {
+                Text("裁剪模式")
+            }
+            Divider().frame(height: 12)
+            zoomControls
+        }
+        .lineLimit(1)
+        .font(.system(size: 11))
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 8)
+        .frame(height: 26)
+        .background(BreezePicAppearance.chrome)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(BreezePicAppearance.border)
+                .frame(height: 1)
+        }
+    }
+
+    private var zoomControls: some View {
+        HStack(spacing: 2) {
+            Button(fitToWindow ? "适应窗口" : "\(Int(zoom * 100))%") {
+                fitToWindow = true
+            }
+            .frame(minWidth: 56, minHeight: 22)
+            .monospacedDigit()
+            .help("适应窗口")
+            Button("1:1") {
+                fitToWindow = false
+                zoom = 1
+            }
+            .frame(width: 28, height: 22)
+            .help("实际大小")
+            CompactIconButton(title: "缩小", systemImage: "minus", size: 22) {
+                fitToWindow = false
+                zoom = max(zoom / 1.25, 0.1)
+            }
+            CompactIconButton(title: "放大", systemImage: "plus", size: 22) {
+                fitToWindow = false
+                zoom = min(zoom * 1.25, 8)
             }
         }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, 12)
-        .frame(height: 28)
-        .background(.bar)
-        .overlay(alignment: .top) {
-            Divider()
-        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .disabled(editor.previewImage == nil || cropMode)
     }
 
     private var windowTitle: String {
@@ -328,8 +369,20 @@ struct ContentView: View {
 
     private func beginCrop() {
         guard editor.canEdit else { return }
+        cropAspect = .free
         cropSelection = CGRect(x: 0.1, y: 0.1, width: 0.8, height: 0.8)
         fitToWindow = true
         cropMode = true
+    }
+}
+
+private struct CropModeFocusKey: FocusedValueKey {
+    typealias Value = Bool
+}
+
+extension FocusedValues {
+    var breezePicCropMode: Bool? {
+        get { self[CropModeFocusKey.self] }
+        set { self[CropModeFocusKey.self] = newValue }
     }
 }

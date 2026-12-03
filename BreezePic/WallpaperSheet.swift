@@ -9,14 +9,14 @@ struct WallpaperSheet: View {
     @State private var scaling: WallpaperManager.Scaling = .fill
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
                 Image(systemName: "desktopcomputer")
-                    .font(.largeTitle)
+                    .font(.system(size: 24))
                     .foregroundStyle(.tint)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("设置桌面背景")
-                        .font(.title2.weight(.semibold))
+                        .font(.system(size: 16, weight: .medium))
                     Text("使用当前完整分辨率的编辑结果，不会覆盖原图。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -38,6 +38,7 @@ struct WallpaperSheet: View {
                 }
             }
             .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
 
             if let message = wallpaper.errorMessage {
                 Label(message, systemImage: "exclamationmark.triangle.fill")
@@ -66,8 +67,10 @@ struct WallpaperSheet: View {
                 .disabled(!editor.canExport)
             }
         }
-        .padding(24)
+        .padding(18)
         .frame(width: 520)
+        .background(BreezePicAppearance.panel)
+        .controlSize(.small)
         .onAppear {
             wallpaper.clearMessages()
         }

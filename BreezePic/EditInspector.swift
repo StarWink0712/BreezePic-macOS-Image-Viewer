@@ -5,63 +5,71 @@ struct EditInspector: View {
     let beginCrop: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack {
-                Text("编辑")
-                    .font(.title3.weight(.semibold))
-                Spacer()
-                if editor.hasUnexportedChanges {
-                    Text("未保存")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.orange)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 4) {
+                    Text("编辑图片")
+                        .font(.system(size: 12, weight: .semibold))
+                    if editor.hasUnexportedChanges {
+                        Circle()
+                            .fill(BreezePicAppearance.accent)
+                            .frame(width: 5, height: 5)
+                            .accessibilityLabel("尚未导出")
+                            .help("已编辑，尚未导出")
+                    }
+                    Spacer(minLength: 0)
+                    CompactIconButton(title: "撤销（⌘Z）", systemImage: "arrow.uturn.backward", size: 24) {
+                        editor.undo()
+                    }
+                    .disabled(!editor.canUndo)
+                    CompactIconButton(title: "重做（⌘⇧Z）", systemImage: "arrow.uturn.forward", size: 24) {
+                        editor.redo()
+                    }
+                    .disabled(!editor.canRedo)
                 }
-            }
 
-            transformSection
-            Divider()
-            adjustmentSection
-            Spacer(minLength: 12)
-            actionSection
+                transformSection
+                Divider()
+                adjustmentSection
+                Divider()
+                Button("恢复原图") {
+                    editor.resetAll()
+                }
+                .frame(maxWidth: .infinity)
+                .disabled(!editor.isDirty)
+            }
+            .padding(12)
         }
-        .padding(16)
-        .frame(width: 268)
-        .background(.regularMaterial)
+        .frame(width: 196)
+        .background(BreezePicAppearance.panel)
     }
 
     private var transformSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("变换")
-                .font(.headline)
-
-            HStack(spacing: 8) {
-                inspectorButton("左转", systemImage: "rotate.left") {
-                    editor.rotateCounterclockwise()
-                }
-                inspectorButton("右转", systemImage: "rotate.right") {
-                    editor.rotateClockwise()
-                }
-                inspectorButton("裁剪", systemImage: "crop") {
-                    beginCrop()
-                }
+        HStack(spacing: 4) {
+            CompactIconButton(title: "向左旋转", systemImage: "rotate.left") {
+                editor.rotateCounterclockwise()
             }
-
-            HStack(spacing: 8) {
-                inspectorButton("水平", systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right") {
-                    editor.flipHorizontal()
-                }
-                inspectorButton("垂直", systemImage: "arrow.up.and.down.righttriangle.up.righttriangle.down") {
-                    editor.flipVertical()
-                }
+            CompactIconButton(title: "向右旋转", systemImage: "rotate.right") {
+                editor.rotateClockwise()
+            }
+            CompactIconButton(title: "水平翻转", systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right") {
+                editor.flipHorizontal()
+            }
+            CompactIconButton(title: "垂直翻转", systemImage: "arrow.up.and.down.righttriangle.up.righttriangle.down") {
+                editor.flipVertical()
+            }
+            CompactIconButton(title: "裁剪", systemImage: "crop") {
+                beginCrop()
             }
         }
         .disabled(!editor.canEdit)
     }
 
     private var adjustmentSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("调色")
-                    .font(.headline)
+                    .font(.system(size: 12, weight: .medium))
                 Spacer()
                 Button("重置") {
                     editor.resetAdjustments()
@@ -98,54 +106,18 @@ struct EditInspector: View {
         .disabled(!editor.canEdit)
     }
 
-    private var actionSection: some View {
-        VStack(spacing: 8) {
-            HStack {
-                Button {
-                    editor.undo()
-                } label: {
-                    Label("撤销", systemImage: "arrow.uturn.backward")
-                }
-                .disabled(!editor.canUndo)
-
-                Button {
-                    editor.redo()
-                } label: {
-                    Label("重做", systemImage: "arrow.uturn.forward")
-                }
-                .disabled(!editor.canRedo)
-            }
-            .frame(maxWidth: .infinity)
-
-            Button("恢复原图") {
-                editor.resetAll()
-            }
-            .frame(maxWidth: .infinity)
-            .disabled(!editor.isDirty)
-
-            Button {
-                editor.chooseExportDestination()
-            } label: {
-                Label("另存为…", systemImage: "square.and.arrow.down")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(!editor.canExport)
-        }
-    }
-
     private func adjustmentRow(
         title: String,
         value: Binding<Double>,
         range: ClosedRange<Double>,
         displayValue: String
     ) -> some View {
-        VStack(spacing: 5) {
+        VStack(spacing: 4) {
             HStack {
                 Text(title)
                 Spacer()
                 Text(displayValue)
-                    .font(.caption.monospacedDigit())
+                    .font(.system(size: 11).monospacedDigit())
                     .foregroundStyle(.secondary)
             }
             Slider(
@@ -154,21 +126,5 @@ struct EditInspector: View {
                 onEditingChanged: editor.adjustmentEditingChanged
             )
         }
-    }
-
-    private func inspectorButton(
-        _ title: String,
-        systemImage: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            VStack(spacing: 4) {
-                Image(systemName: systemImage)
-                Text(title)
-                    .font(.caption2)
-            }
-            .frame(maxWidth: .infinity, minHeight: 42)
-        }
-        .buttonStyle(.bordered)
     }
 }

@@ -17,6 +17,8 @@ struct PhotosLibraryView: View {
             content
         }
         .frame(minWidth: 720, minHeight: 540)
+        .background(BreezePicAppearance.panel)
+        .controlSize(.small)
         .onAppear {
             photos.refreshAuthorizationStatus()
         }
@@ -36,15 +38,15 @@ struct PhotosLibraryView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Image(systemName: "photo.stack")
-                .font(.title2)
+                .font(.system(size: 20))
                 .foregroundStyle(.tint)
             VStack(alignment: .leading, spacing: 2) {
                 Text("系统照片")
-                    .font(.title2.weight(.semibold))
+                    .font(.system(size: 14, weight: .medium))
                 Text("只读取本机已有图片，不会从 iCloud 下载原图。")
-                    .font(.caption)
+                    .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }
             Spacer()
@@ -60,7 +62,7 @@ struct PhotosLibraryView: View {
             }
             .keyboardShortcut(.cancelAction)
         }
-        .padding(18)
+        .padding(14)
     }
 
     @ViewBuilder
@@ -112,8 +114,7 @@ struct PhotosLibraryView: View {
                     LazyVGrid(columns: columns, spacing: 12) {
                         ForEach(photos.assets, id: \.localIdentifier) { asset in
                             PhotoAssetCell(asset: asset, photos: photos) {
-                                photos.openAsset(asset, in: library)
-                                waitForImportAndDismiss()
+                                photos.openAsset(asset, in: library) { dismiss() }
                             }
                         }
                     }
@@ -151,16 +152,6 @@ struct PhotosLibraryView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func waitForImportAndDismiss() {
-        Task {
-            while photos.isImporting {
-                try? await Task.sleep(for: .milliseconds(100))
-            }
-            if photos.errorMessage == nil, library.currentURL != nil {
-                dismiss()
-            }
-        }
-    }
 }
 
 private struct PhotoAssetCell: View {

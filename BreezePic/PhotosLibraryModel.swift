@@ -107,7 +107,7 @@ final class PhotosLibraryModel: ObservableObject {
         imageManager.cancelImageRequest(requestID)
     }
 
-    func openAsset(_ asset: PHAsset, in library: ImageLibrary) {
+    func openAsset(_ asset: PHAsset, in library: ImageLibrary, onOpen: @escaping () -> Void) {
         guard !isImporting else { return }
         isImporting = true
         errorMessage = nil
@@ -144,7 +144,7 @@ final class PhotosLibraryModel: ObservableObject {
                         dataUTI: dataUTI,
                         asset: asset
                     )
-                    library.openImportedPhoto(url)
+                    if library.openImportedPhoto(url) { onOpen() }
                 } catch {
                     self.errorMessage = error.localizedDescription
                 }

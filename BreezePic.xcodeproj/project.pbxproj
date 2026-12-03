@@ -23,6 +23,10 @@
 		A1000000000000000000000E /* PhotosLibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000011 /* PhotosLibraryView.swift */; };
 		A1000000000000000000000F /* WallpaperManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000012 /* WallpaperManager.swift */; };
 		A10000000000000000000010 /* WallpaperSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000013 /* WallpaperSheet.swift */; };
+		A10000000000000000000011 /* BreezePicAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000014 /* BreezePicAppearance.swift */; };
+		A10000000000000000000012 /* WindowCloseGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000015 /* WindowCloseGuard.swift */; };
+		A10000000000000000000013 /* CropGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000016 /* CropGeometry.swift */; };
+		A10000000000000000000014 /* ThumbnailStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000017 /* ThumbnailStrip.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -45,6 +49,10 @@
 		B10000000000000000000011 /* PhotosLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotosLibraryView.swift; sourceTree = "<group>"; };
 		B10000000000000000000012 /* WallpaperManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallpaperManager.swift; sourceTree = "<group>"; };
 		B10000000000000000000013 /* WallpaperSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallpaperSheet.swift; sourceTree = "<group>"; };
+		B10000000000000000000014 /* BreezePicAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BreezePicAppearance.swift; sourceTree = "<group>"; };
+		B10000000000000000000015 /* WindowCloseGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowCloseGuard.swift; sourceTree = "<group>"; };
+		B10000000000000000000016 /* CropGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CropGeometry.swift; sourceTree = "<group>"; };
+		B10000000000000000000017 /* ThumbnailStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailStrip.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -72,7 +80,11 @@
 				B10000000000000000000001 /* BreezePicApp.swift */,
 				B10000000000000000000002 /* BreezePicAppDelegate.swift */,
 				B10000000000000000000003 /* ContentView.swift */,
+				B10000000000000000000014 /* BreezePicAppearance.swift */,
 				B10000000000000000000004 /* ImageCanvas.swift */,
+				B10000000000000000000015 /* WindowCloseGuard.swift */,
+				B10000000000000000000016 /* CropGeometry.swift */,
+				B10000000000000000000017 /* ThumbnailStrip.swift */,
 				B10000000000000000000005 /* ImageLibrary.swift */,
 				B10000000000000000000006 /* ImageMetadata.swift */,
 				B10000000000000000000007 /* LastFolderStore.swift */,
@@ -184,6 +196,10 @@
 				A1000000000000000000000E /* PhotosLibraryView.swift in Sources */,
 				A1000000000000000000000F /* WallpaperManager.swift in Sources */,
 				A10000000000000000000010 /* WallpaperSheet.swift in Sources */,
+				A10000000000000000000011 /* BreezePicAppearance.swift in Sources */,
+				A10000000000000000000012 /* WindowCloseGuard.swift in Sources */,
+				A10000000000000000000013 /* CropGeometry.swift in Sources */,
+				A10000000000000000000014 /* ThumbnailStrip.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -6,7 +6,7 @@
 </div>
 
 > **Project status: Alpha · Source only**
-> BreezePic currently does not provide an official DMG or other prebuilt binary. Build it locally with Xcode.
+> BreezePic currently does not provide an official DMG or other prebuilt binary. Run it locally with Command Line Tools or Xcode.
 BreezePic 是一个使用 SwiftUI、AppKit、Core Image 和 PhotoKit 开发的原生 macOS 看图工具。它可以浏览文件夹中的图片、读取本机系统照片、完成常用编辑，并将当前图片设置为桌面背景。
 
 项目坚持本地优先：不上传图片，不主动下载 iCloud 原图，编辑过程也不会覆盖原文件。
@@ -16,11 +16,14 @@ BreezePic 是一个使用 SwiftUI、AppKit、Core Image 和 PhotoKit 开发的�
 - 打开单张图片或扫描整个文件夹
 - PNG、JPEG、HEIC 及 macOS 可识别的常见图片格式
 - 上一张、下一张、方向键翻页和 Finder 拖放
-- 适应窗口、1:1、放大和缩小
-- 旋转、水平/垂直翻转和自由裁剪
+- 可折叠的文件夹缩略图条，点击跳转并跟随当前图片
+- 适应窗口、1:1、捏合缩放、双击切换和空格拖动画面
+- 旋转、水平/垂直翻转；自由、原图、1:1、4:3、16:9 裁剪比例
+- 裁剪框支持拖动角点、边缘、框内移动和框外重选
 - 亮度、对比度、饱和度和色温调节
 - 最多 30 步撤销与重做
 - 另存为 PNG、JPEG 或 HEIC，不覆盖原图
+- 切换图片、关闭窗口或退出前提醒导出未保存的修改
 - 浏览最近 500 张本机系统照片
 - 设置全部或指定显示器的桌面背景
 - 使用安全书签恢复上次选择的图片文件夹
@@ -38,8 +41,8 @@ BreezePic 是一个使用 SwiftUI、AppKit、Core Image 和 PhotoKit 开发的�
 ### 环境要求
 
 - macOS 14.0 或更高版本
-- Xcode 16 或更高版本
-- Apple Account（免费 Personal Team 即可用于本机构建）
+- Xcode Command Line Tools（`xcode-select --install`）或 Xcode 16 及以上版本
+- 命令行本地运行不需要 Apple Account 或付费开发者会员
 
 ### 从源码运行
 
@@ -50,14 +53,19 @@ BreezePic 是一个使用 SwiftUI、AppKit、Core Image 和 PhotoKit 开发的�
    cd BreezePic-macOS-Image-Viewer
    ```
 
-2. 使用 Xcode 打开 `BreezePic.xcodeproj`。
-3. 选择 `BreezePic` Target，进入 **Signing & Capabilities**。
-4. 选择自己的 Team，并将 Bundle Identifier 改成属于自己的唯一值，例如 `com.yourname.BreezePic`。
-5. 顶部选择 `BreezePic` Scheme 和 `My Mac`，按 `Command-R` 构建运行。
+2. 编译并启动：
 
-如果不熟悉 Xcode，也可以把仓库交给本地代码智能体，让它按照上面的步骤检查签名、构建并安装；照片授权仍需由你在 macOS 系统窗口中确认。
+   ```bash
+   ./scripts/run-local.sh
+   ```
 
-免费 Apple Account 的本地签名可能需要定期重新构建。若要面向所有 Mac 用户分发且尽量避免 Gatekeeper 提示，需要 Apple Developer Program、Developer ID 签名和 Apple 公证。
+脚本使用系统 Swift 编译器，在 `build/BreezePic.app` 创建本地运行所需的最小应用结构，并进行 ad-hoc 签名。它不生成安装包、不安装到 `/Applications`，也不做公证。`.app` 中的权限声明用于 macOS 照片授权；仅在界面中主动请求访问时才弹出授权窗口。
+
+只编译可用 `./scripts/run-local.sh --build-only`；打开指定图片或文件夹可用 `./scripts/run-local.sh /绝对路径/图片.png`。修改源码后重新运行脚本即可。重新生成相纸图标可用 `swift scripts/render-icon.swift`。
+
+运行行为测试可用 `./scripts/test-local.sh`。测试使用临时生成的图片，覆盖图片切换保护、裁剪几何、画布缩放与拖动、窗口关闭代理和缩略图解码，不读取系统照片。
+
+也可以使用 Xcode 打开 `BreezePic.xcodeproj`，在 **Signing & Capabilities** 选择自己的免费 Personal Team 和唯一 Bundle Identifier，再按 `Command-R`。本地运行无需购买 Apple Developer Program；Developer ID 签名和公证用于正式分发，不属于本地开发流程。
 
 ### 快捷键
 
@@ -66,6 +74,10 @@ BreezePic 是一个使用 SwiftUI、AppKit、Core Image 和 PhotoKit 开发的�
 | 打开图片 | `Command-O` |
 | 打开文件夹 | `Command-Shift-O` |
 | 上一张 / 下一张 | `←` / `→` |
+| 显示 / 隐藏缩略图 | `Command-Shift-T` |
+| 适应窗口 / 实际大小 | 双击图片 |
+| 围绕鼠标缩放 | 捏合，或 `Command` / `Option` + 滚轮 |
+| 平移放大后的画面 | 按住空格拖动 |
 | 撤销 | `Command-Z` |
 | 重做 | `Command-Shift-Z` |
 | 另存为 | `Command-Shift-S` |
@@ -85,7 +97,6 @@ BreezePic 是一个使用 SwiftUI、AppKit、Core Image 和 PhotoKit 开发的�
 - 文件夹扫描只读取当前目录，不递归子目录。
 - 系统照片最多显示最近 500 张，暂不支持相册分类和搜索。
 - 不下载 iCloud 原图。
-- 裁剪目前只有自由比例。
 - JPEG 导出质量固定为 92%。
 - 超大图片的预览渲染仍可能短暂占用主线程。
 - 当前不是 Developer ID 公证分发版本。
@@ -105,11 +116,14 @@ The project is local-first: it does not upload images, does not download iCloud 
 - Open a single image or scan a folder
 - PNG, JPEG, HEIC, and other formats supported by macOS
 - Previous/next navigation, arrow-key browsing, and Finder drag and drop
-- Fit to window, 1:1 view, zoom in, and zoom out
-- Rotate, horizontal/vertical flip, and freeform crop
+- Collapsible folder thumbnail strip with selection tracking and click-to-open
+- Fit to window, 1:1 view, pinch zoom, double-click toggle, and Space-drag panning
+- Rotate, horizontal/vertical flip, and freeform, original, 1:1, 4:3, or 16:9 crop
+- Resize crops from corners or edges, move the selection, or draw a new selection outside it
 - Brightness, contrast, saturation, and temperature controls
 - Up to 30 undo and redo steps
 - Export as PNG, JPEG, or HEIC without overwriting the original
+- Prompt to export unexported edits before switching images, closing a window, or quitting
 - Browse the 500 most recent locally available Photos assets
 - Set the wallpaper for all displays or a selected display
 - Restore the last selected folder with a security-scoped bookmark
@@ -127,8 +141,8 @@ The project is local-first: it does not upload images, does not download iCloud 
 ### Requirements
 
 - macOS 14.0 or later
-- Xcode 16 or later
-- An Apple Account for local code signing; a free Personal Team is sufficient for local builds
+- Xcode Command Line Tools (`xcode-select --install`) or Xcode 16 or later
+- No Apple Account or paid developer membership is needed for the command-line workflow
 
 ### Build from source
 
@@ -139,14 +153,19 @@ The project is local-first: it does not upload images, does not download iCloud 
    cd BreezePic-macOS-Image-Viewer
    ```
 
-2. Open `BreezePic.xcodeproj` in Xcode.
-3. Select the `BreezePic` target and open **Signing & Capabilities**.
-4. Select your Team and change the Bundle Identifier to a unique value you control, such as `com.yourname.BreezePic`.
-5. Select the `BreezePic` scheme and `My Mac`, then press `Command-R`.
+2. Build and launch:
 
-If you are unfamiliar with Xcode, a local coding agent can follow these steps to check signing, build, and install the project. You must still approve the macOS Photos permission prompt yourself.
+   ```bash
+   ./scripts/run-local.sh
+   ```
 
-Local signing with a free Apple Account may require periodic rebuilding. Public distribution without common Gatekeeper warnings requires an Apple Developer Program membership, Developer ID signing, and Apple notarization.
+The script uses the system Swift compiler, creates a minimal local app at `build/BreezePic.app`, and applies an ad-hoc signature. It does not create an installer, install into `/Applications`, or notarize the app. The bundle includes the declarations needed for macOS Photos authorization; access is requested only when you explicitly ask for it in the UI.
+
+Use `./scripts/run-local.sh --build-only` to build without launching, or `./scripts/run-local.sh /absolute/path/image.png` to open an image or folder. Rerun the script after source changes. To regenerate the paper icon, run `swift scripts/render-icon.swift`.
+
+Run `./scripts/test-local.sh` for behavior tests. They generate temporary image fixtures and cover navigation protection, crop geometry, canvas zoom and panning, window-close delegation, and thumbnail decoding without accessing System Photos.
+
+Alternatively, open `BreezePic.xcodeproj` in Xcode, select your free Personal Team and a unique Bundle Identifier in **Signing & Capabilities**, and press `Command-R`. Local development does not require Apple Developer Program membership. Developer ID signing and notarization are distribution steps, not part of this local workflow.
 
 ### Keyboard shortcuts
 
@@ -155,6 +174,10 @@ Local signing with a free Apple Account may require periodic rebuilding. Public 
 | Open image | `Command-O` |
 | Open folder | `Command-Shift-O` |
 | Previous / next | `←` / `→` |
+| Show / hide thumbnails | `Command-Shift-T` |
+| Fit / actual size | Double-click the image |
+| Zoom around the pointer | Pinch, or `Command` / `Option` + scroll wheel |
+| Pan a zoomed image | Hold Space and drag |
 | Undo | `Command-Z` |
 | Redo | `Command-Shift-Z` |
 | Save As | `Command-Shift-S` |
@@ -174,7 +197,6 @@ Local signing with a free Apple Account may require periodic rebuilding. Public 
 - Folder scanning is not recursive.
 - System Photos currently shows up to 500 recent assets without album grouping or search.
 - iCloud originals are never downloaded.
-- Crop is currently freeform only.
 - JPEG export quality is fixed at 92%.
 - Very large images may briefly block the main thread while rendering a preview.
 - The project is not distributed as a Developer ID-notarized binary.

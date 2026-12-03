@@ -17,6 +17,7 @@ final class ImageLibrary: ObservableObject {
 
     private let fileManager: FileManager
     private let lastFolderStore: LastFolderStore
+    private let confirmImageChange: @MainActor () -> Bool
     private var restoredLastFolder = false
     private var scopedDirectory: URL?
     private var didStartDirectoryScope = false
@@ -25,10 +26,12 @@ final class ImageLibrary: ObservableObject {
 
     init(
         fileManager: FileManager = .default,
-        lastFolderStore: LastFolderStore = LastFolderStore()
+        lastFolderStore: LastFolderStore = LastFolderStore(),
+        confirmImageChange: @escaping @MainActor () -> Bool = { ImageEditorModel.shared.confirmDiscardChanges() }
     ) {
         self.fileManager = fileManager
         self.lastFolderStore = lastFolderStore
+        self.confirmImageChange = confirmImageChange
     }
 
     deinit {
@@ -59,7 +62,7 @@ final class ImageLibrary: ObservableObject {
 
         do {
             guard let bookmark = try lastFolderStore.resolve() else { return }
-            try openFolder(bookmark.url, remember: bookmark.isStale)
+            _ = try openFolder(bookmark.url, remember: bookmark.isStale)
         } catch {
             // A moved or deleted folder should not prevent the app from opening.
         }
@@ -90,46 +93,52 @@ final class ImageLibrary: ObservableObject {
 
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            try openFolder(url, remember: true)
+            _ = try openFolder(url, remember: true)
         } catch {
             report(error)
         }
     }
 
-    func openExternalURLs(_ urls: [URL]) {
-        guard let first = urls.first else { return }
+    @discardableResult
+    func openExternalURLs(_ urls: [URL]) -> Bool {
+        guard let first = urls.first else { return false }
         var isDirectory: ObjCBool = false
         if fileManager.fileExists(atPath: first.path, isDirectory: &isDirectory),
            isDirectory.boolValue {
             do {
-                try openFolder(first, remember: true)
+                return try openFolder(first, remember: true)
             } catch {
                 report(error)
+                return false
             }
         } else {
-            openSingleImage(first)
+            return openSingleImage(first)
         }
     }
 
     func openDroppedURLs(_ urls: [URL]) -> Bool {
-        guard let first = urls.first else { return false }
-        openExternalURLs([first])
-        return currentURL != nil || folderURL != nil
+        openExternalURLs(urls)
     }
 
-    func openImportedPhoto(_ url: URL) {
+    @discardableResult
+    func openImportedPhoto(_ url: URL) -> Bool {
         openSingleImage(url, sourceDescription: "系统照片（本机）")
     }
 
     func showPrevious() {
         guard canShowPrevious else { return }
-        currentIndex -= 1
-        loadCurrentImage()
+        selectImage(at: currentIndex - 1)
     }
 
     func showNext() {
         guard canShowNext else { return }
-        currentIndex += 1
+        selectImage(at: currentIndex + 1)
+    }
+
+    func selectImage(at index: Int) {
+        guard imageURLs.indices.contains(index), index != currentIndex,
+              confirmImageChange() else { return }
+        currentIndex = index
         loadCurrentImage()
     }
 
@@ -146,7 +155,7 @@ final class ImageLibrary: ObservableObject {
         _ directory: URL,
         remember: Bool,
         selecting preferredImage: URL? = nil
-    ) throws {
+    ) throws -> Bool {
         var isDirectory: ObjCBool = false
         guard fileManager.fileExists(
             atPath: directory.path,
@@ -154,6 +163,8 @@ final class ImageLibrary: ObservableObject {
         ), isDirectory.boolValue else {
             throw ViewerError.notDirectory
         }
+
+        guard confirmImageChange() else { return false }
 
         beginDirectoryAccess(directory)
         releaseFileAccess()
@@ -169,6 +180,7 @@ final class ImageLibrary: ObservableObject {
             options: [.skipsHiddenFiles, .skipsPackageDescendants]
         )
         .filter(SupportedImageFile.isSupported)
+        .map(\.standardizedFileURL)
         .sorted {
             $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent)
                 == .orderedAscending
@@ -195,24 +207,28 @@ final class ImageLibrary: ObservableObject {
             throw ViewerError.noImages
         }
         loadCurrentImage()
+        return currentURL != nil
     }
 
+    @discardableResult
     private func openSingleImage(
         _ url: URL,
         sourceDescription: String? = nil
-    ) {
+    ) -> Bool {
         guard SupportedImageFile.isSupported(url) else {
             errorMessage = ViewerError.unsupportedImage.localizedDescription
-            return
+            return false
         }
 
         let standardized = url.standardizedFileURL
+        if standardized == currentURL { return true }
+        guard confirmImageChange() else { return false }
         if let folderURL,
            standardized.deletingLastPathComponent() == folderURL,
            let index = imageURLs.firstIndex(of: standardized) {
             currentIndex = index
             loadCurrentImage()
-            return
+            return currentURL != nil
         }
 
         releaseDirectoryAccess()
@@ -222,6 +238,7 @@ final class ImageLibrary: ObservableObject {
         imageURLs = [standardized]
         currentIndex = 0
         loadCurrentImage()
+        return currentURL != nil
     }
 
     private func loadCurrentImage() {

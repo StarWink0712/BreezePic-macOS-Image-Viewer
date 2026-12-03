@@ -145,11 +145,11 @@ final class ImageEditorModel: ObservableObject {
 
         let extent = baseImage.extent
         let cropRect = CGRect(
-            x: extent.minX + rect.minX * extent.width,
-            y: extent.minY + (1 - rect.maxY) * extent.height,
-            width: rect.width * extent.width,
-            height: rect.height * extent.height
-        ).integral.intersection(extent)
+            x: (extent.minX + rect.minX * extent.width).rounded(),
+            y: (extent.minY + (1 - rect.maxY) * extent.height).rounded(),
+            width: (rect.width * extent.width).rounded(),
+            height: (rect.height * extent.height).rounded()
+        ).intersection(extent)
         guard cropRect.width >= 1, cropRect.height >= 1 else { return }
 
         pushUndoSnapshot()
@@ -200,8 +200,30 @@ final class ImageEditorModel: ObservableObject {
         apply(snapshot)
     }
 
-    func chooseExportDestination() {
-        guard canExport else { return }
+    func confirmDiscardChanges() -> Bool {
+        guard hasUnexportedChanges else { return true }
+        let alert = NSAlert()
+        alert.messageText = "是否导出当前图片的修改？"
+        alert.informativeText = "离开后，未导出的修改会丢失。原始图片不会改变。"
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "导出…")
+        alert.addButton(withTitle: "放弃修改")
+        alert.addButton(withTitle: "取消")
+        alert.buttons[2].keyEquivalent = "\u{1b}"
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            return chooseExportDestination()
+        case .alertSecondButtonReturn:
+            resetAll()
+            return true
+        default:
+            return false
+        }
+    }
+
+    @discardableResult
+    func chooseExportDestination() -> Bool {
+        guard canExport else { return false }
 
         let panel = NSSavePanel()
         panel.title = "导出编辑后的图片"
@@ -211,13 +233,15 @@ final class ImageEditorModel: ObservableObject {
         panel.isExtensionHidden = false
         panel.nameFieldStringValue = defaultExportName
 
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard panel.runModal() == .OK, let url = panel.url else { return false }
         do {
             try export(to: url)
             lastExportURL = url
             errorMessage = nil
+            return true
         } catch {
             errorMessage = error.localizedDescription
+            return false
         }
     }
 

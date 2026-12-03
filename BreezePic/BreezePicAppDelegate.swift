@@ -11,4 +11,8 @@ final class BreezePicAppDelegate: NSObject, NSApplicationDelegate {
     ) -> Bool {
         true
     }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        ImageEditorModel.shared.confirmDiscardChanges() ? .terminateNow : .terminateCancel
+    }
 }
